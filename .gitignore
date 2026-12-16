@@ -1,0 +1,6 @@
+server_secret.txt
+social.db
+*.pyc
+__pycache__/
+app-backup.py
+index-backup.html

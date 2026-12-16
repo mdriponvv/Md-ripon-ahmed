@@ -1,0 +1,454 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Social Profile</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f0f2f5;
+  font-family: Arial, sans-serif;
+  color: #1c1e21;
+}
+
+header {
+  background: #1877f2;
+  color: white;
+  padding: 14px;
+  font-size: 23px;
+  font-weight: bold;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.container {
+  max-width: 650px;
+  margin: 15px auto;
+  padding: 0 10px;
+}
+
+.cover {
+  height: 180px;
+  background: linear-gradient(135deg, #1877f2, #65c7ff);
+  border-radius: 12px 12px 0 0;
+}
+
+.profile {
+  background: white;
+  text-align: center;
+  padding: 0 15px 18px;
+  border-radius: 0 0 12px 12px;
+  margin-bottom: 15px;
+}
+
+.avatar {
+  width: 115px;
+  height: 115px;
+  border-radius: 50%;
+  border: 5px solid white;
+  object-fit: cover;
+  margin-top: -55px;
+  background: #ddd;
+}
+
+.profile h2 {
+  margin: 7px 0;
+}
+
+.profile p {
+  color: #65676b;
+}
+
+.card {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  box-shadow: 0 1px 3px #ddd;
+}
+
+textarea, input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 9px;
+  font-size: 15px;
+  margin: 7px 0;
+}
+
+textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 10px 15px;
+  cursor: pointer;
+  font-size: 15px;
+  margin: 4px 2px;
+}
+
+.post-btn {
+  background: #1877f2;
+  color: white;
+  width: 100%;
+  font-weight: bold;
+}
+
+.post-image {
+  width: 100%;
+  max-height: 500px;
+  object-fit: contain;
+  margin-top: 10px;
+  border-radius: 8px;
+  background: #f0f2f5;
+}
+
+.post-head {
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.post-date {
+  font-size: 12px;
+  color: #65676b;
+  margin-top: 4px;
+}
+
+.post-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  border-top: 1px solid #eee;
+  margin-top: 12px;
+  padding-top: 8px;
+}
+
+.actions button {
+  flex: 1;
+  background: #f0f2f5;
+  color: #333;
+}
+
+.actions button.liked {
+  color: #1877f2;
+  font-weight: bold;
+}
+
+.comment {
+  background: #f0f2f5;
+  padding: 8px 12px;
+  border-radius: 12px;
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+
+.comment-row {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.comment-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-row button {
+  background: #1877f2;
+  color: white;
+}
+
+#posts {
+  margin-top: 15px;
+}
+
+.empty {
+  color: #65676b;
+  text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<header>My Social</header>
+
+<div class="container">
+
+  <div class="cover"></div>
+
+  <div class="profile">
+    <img class="avatar" src="profile.png" alt="Profile">
+    <h2>Md Ripon Ahmed</h2>
+    <p>Welcome to my social profile ❤️</p>
+  </div>
+
+  <div class="card">
+    <h3>Create a Post</h3>
+
+    <textarea id="postText"
+      placeholder="What's on your mind?"></textarea>
+
+    <p>📷 Select Photo from Gallery</p>
+
+    <input type="file" id="imageInput" accept="image/*">
+
+    <button class="post-btn" id="postButton">
+      Post 🚀
+    </button>
+  </div>
+
+  <div id="posts"></div>
+
+</div>
+
+<script>
+const postText = document.getElementById("postText");
+const imageInput = document.getElementById("imageInput");
+const postButton = document.getElementById("postButton");
+const posts = document.getElementById("posts");
+
+let db;
+
+const request = indexedDB.open("RiponSocialDB", 2);
+
+request.onupgradeneeded = function(event) {
+  db = event.target.result;
+
+  if (!db.objectStoreNames.contains("posts")) {
+    db.createObjectStore("posts", {
+      keyPath: "id",
+      autoIncrement: true
+    });
+  }
+};
+
+request.onsuccess = function(event) {
+  db = event.target.result;
+  loadPosts();
+};
+
+request.onerror = function() {
+  alert("Database চালু করা যায়নি!");
+};
+
+function savePost(data) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["posts"], "readwrite");
+    const store = tx.objectStore("posts");
+
+    const result = store.add(data);
+
+    result.onsuccess = () => resolve(result.result);
+    result.onerror = () => reject(result.error);
+  });
+}
+
+function updatePost(data) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["posts"], "readwrite");
+    const store = tx.objectStore("posts");
+
+    store.put(data);
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function getAllPosts() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["posts"], "readonly");
+    const store = tx.objectStore("posts");
+    const result = store.getAll();
+
+    result.onsuccess = () => resolve(result.result);
+    result.onerror = () => reject(result.error);
+  });
+}
+
+async function loadPosts() {
+  try {
+    const all = await getAllPosts();
+    posts.innerHTML = "";
+
+    all.sort((a, b) => b.id - a.id);
+
+    if (all.length === 0) {
+      posts.innerHTML =
+        '<div class="card empty">এখনো কোনো পোস্ট নেই।</div>';
+      return;
+    }
+
+    all.forEach(showPost);
+  } catch (error) {
+    alert("পোস্ট লোড করা যায়নি!");
+  }
+}
+
+function showPost(data) {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const name = document.createElement("div");
+  name.className = "post-head";
+  name.textContent = "Md Ripon Ahmed";
+
+  const date = document.createElement("div");
+  date.className = "post-date";
+  date.textContent = new Date(data.date).toLocaleString();
+
+  const message = document.createElement("p");
+  message.className = "post-text";
+  message.textContent = data.text || "";
+
+  card.append(name, date);
+
+  if (data.text) card.appendChild(message);
+
+  if (data.image) {
+    const img = document.createElement("img");
+    img.className = "post-image";
+    img.src = URL.createObjectURL(data.image);
+    card.appendChild(img);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  const like = document.createElement("button");
+  like.textContent = "Like ❤️ " + (data.likes || 0);
+
+  if (data.liked) like.classList.add("liked");
+
+  like.onclick = async function() {
+    data.likes = data.likes || 0;
+
+    if (data.liked) {
+      data.likes--;
+      data.liked = false;
+    } else {
+      data.likes++;
+      data.liked = true;
+    }
+
+    await updatePost(data);
+    like.textContent = "Like ❤️ " + data.likes;
+    like.classList.toggle("liked", data.liked);
+  };
+
+  const commentButton = document.createElement("button");
+  commentButton.textContent =
+    "Comment 💬 " + (data.comments || []).length;
+
+  actions.append(like, commentButton);
+  card.appendChild(actions);
+
+  const commentList = document.createElement("div");
+
+  (data.comments || []).forEach(value => {
+    const item = document.createElement("div");
+    item.className = "comment";
+    item.textContent = "💬 " + value;
+    commentList.appendChild(item);
+  });
+
+  const row = document.createElement("div");
+  row.className = "comment-row";
+
+  const input = document.createElement("input");
+  input.placeholder = "Write a comment...";
+
+  const send = document.createElement("button");
+  send.textContent = "Send";
+
+  send.onclick = async function() {
+    const value = input.value.trim();
+
+    if (!value) return;
+
+    data.comments = data.comments || [];
+    data.comments.push(value);
+
+    await updatePost(data);
+
+    const item = document.createElement("div");
+    item.className = "comment";
+    item.textContent = "💬 " + value;
+    commentList.appendChild(item);
+
+    input.value = "";
+    commentButton.textContent =
+      "Comment 💬 " + data.comments.length;
+  };
+
+  row.append(input, send);
+
+  card.append(commentList, row);
+  posts.appendChild(card);
+}
+
+postButton.onclick = async function() {
+  if (!db) {
+    alert("Database এখনো প্রস্তুত হয়নি!");
+    return;
+  }
+
+  const text = postText.value.trim();
+  const file = imageInput.files[0];
+
+  if (!text && !file) {
+    alert("কিছু লিখুন অথবা ছবি নির্বাচন করুন!");
+    return;
+  }
+
+  if (file && !file.type.startsWith("image/")) {
+    alert("শুধু ছবি নির্বাচন করুন!");
+    return;
+  }
+
+  postButton.disabled = true;
+  postButton.textContent = "Posting...";
+
+  try {
+    const data = {
+      text: text,
+      image: file || null,
+      likes: 0,
+      liked: false,
+      comments: [],
+      date: new Date().toISOString()
+    };
+
+    data.id = await savePost(data);
+
+    postText.value = "";
+    imageInput.value = "";
+
+    await loadPosts();
+
+  } catch (error) {
+    alert("পোস্ট সংরক্ষণ করা যায়নি। জায়গা পরীক্ষা করুন।");
+  }
+
+  postButton.disabled = false;
+  postButton.textContent = "Post 🚀";
+};
+</script>
+
+</body>
+</html>
